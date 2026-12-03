@@ -1,8 +1,8 @@
 package com.example.baliklagi.navigation
 
-
 sealed class Screen(val route: String) {
     data object Login : Screen("login")
     data object Register : Screen("register")
-    // Rute dashboard Admin & Customer akan kita tambahkan setelah layar Auth jalan
+    data object AdminDashboard : Screen("admin_dashboard")
+    data object CustomerDashboard : Screen("customer_dashboard")
 }
