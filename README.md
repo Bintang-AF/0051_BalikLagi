@@ -16,8 +16,8 @@ BalikLagi dirancang untuk membantu pelaku Usaha Mikro, Kecil, dan Menengah (UMKM
 
 Banyak UMKM masih mengandalkan kartu stempel kertas yang mudah hilang atau belum memiliki sistem loyalitas karena tingginya biaya perangkat kasir khusus. BalikLagi menyederhanakan alur tersebut menjadi dua sisi dalam satu aplikasi Android:
 
-* **Untuk Pemilik UMKM (`ADMIN_UMKM`):** Dapat mendaftarkan tokonya sendiri, menentukan rasio konversi belanja ke poin, mengelola katalog hadiah/diskon, mencatat transaksi cukup dengan **Nomor HP pelanggan**, serta memverifikasi penukaran hadiah.
-* **Untuk Pelanggan (`CUSTOMER`):** Cukup memakai satu akun untuk bergabung sebagai member di berbagai toko UMKM, memantau saldo poin (terpisah per toko) serta riwayat transaksi secara transparan, menukarkan poin dengan reward, dan menyimpan bukti tiket penukaran secara offline di perangkat.
+- **Untuk Pemilik UMKM (`ADMIN_UMKM`):** Dapat mendaftarkan tokonya sendiri, menentukan rasio konversi belanja ke poin, mengelola katalog hadiah/diskon, mencatat transaksi cukup dengan **Nomor HP pelanggan**, serta memverifikasi penukaran hadiah.
+- **Untuk Pelanggan (`CUSTOMER`):** Cukup memakai satu akun untuk bergabung sebagai member di berbagai toko UMKM, memantau saldo poin (terpisah per toko) serta riwayat transaksi secara transparan, menukarkan poin dengan reward, dan menyimpan bukti tiket penukaran secara offline di perangkat.
 
 ---
 
@@ -70,36 +70,48 @@ BalikLagi menggunakan arsitektur **Client-Server** dengan pola **MVVM** (*Model-
 
 ---
 
-## Struktur Proyek Android
+## Struktur Proyek
 
 ```text
-app/src/main/java/com/example/baliklagi/
-├── data/
-│   ├── local/            # Baca/tulis file lokal (.txt) & penyimpanan token sesi
-│   ├── remote/           # API service, DTO request/response JSON, JWT interceptor
-│   └── repository/       # Single source of truth untuk ViewModel
-├── model/                # Model domain (User, Store, MemberCard, Reward, Transaction, Redemption)
-├── navigation/
-│   ├── Screen.kt         # Daftar rute halaman terpusat
-│   └── AppNavGraph.kt    # Konfigurasi NavHost & navigasi berbasis role
-├── ui/
-│   ├── components/       # Komponen Compose reusable (state loading/empty/error, card, search bar)
-│   ├── screens/          # Layar per modul (auth, store, member, reward, transaction, redeem, archive)
-│   └── theme/            # Skema warna Material 3 (Color.kt, Type.kt, Theme.kt)
-├── viewmodel/            # Pengelola state UI per fitur
-└── MainActivity.kt       # Entry point aplikasi
+0051_BalikLagi/
+├── docs/
+│   └── BalikLagi_SRS_0051_v1.1.docx       # Dokumen SRS v1.1 (ERD, Use Case, Activity, Kamus Data)
+└── app/src/main/java/com/example/baliklagi/
+    ├── data/                              # (Planned) local (.txt & sesi), remote (API/DTO), repository
+    ├── model/
+    │   └── BalikLagiModels.kt             # 6 domain model & enum sesuai Kamus Data SRS v1.1
+    ├── navigation/
+    │   ├── Screen.kt                      # Daftar rute halaman terpusat
+    │   └── AppNavGraph.kt                 # Konfigurasi NavHost & navigasi berbasis role
+    ├── ui/
+    │   ├── components/                    # (Planned) komponen Compose reusable
+    │   ├── screens/
+    │   │   ├── auth/
+    │   │   │   ├── LoginScreen.kt         # Layar login & validasi input
+    │   │   │   └── RegisterScreen.kt      # Layar registrasi & pilihan role
+    │   │   ├── admin/
+    │   │   │   └── AdminDashboardScreen.kt     # Kerangka Dashboard ADMIN_UMKM (5 tab)
+    │   │   └── customer/
+    │   │       └── CustomerDashboardScreen.kt  # Kerangka Dashboard CUSTOMER (4 tab)
+    │   └── theme/
+    │       ├── Color.kt                   # Palet warna Emerald & Amber
+    │       ├── Type.kt                    # Tipografi Material 3
+    │       └── Theme.kt                   # Konfigurasi BalikLagiTheme
+    ├── viewmodel/                         # (Planned) pengelola state UI per fitur
+    └── MainActivity.kt                    # Entry point aplikasi
 ```
 
 ---
 
 ## Fitur Utama & Status Pengembangan
 
-Seluruh fitur mengacu langsung pada dokumen **SRS BalikLagi v1.0** dan memenuhi persyaratan Project Akhir PAM 2026:
+Seluruh fitur mengacu langsung pada dokumen **SRS BalikLagi v1.1** (`docs/BalikLagi_SRS_0051_v1.1.docx`) dan memenuhi persyaratan Project Akhir PAM 2026:
 
 | Modul / Fitur | Kode SRS | Operasi / Cakupan | Status |
 | :--- | :--- | :--- | :---: |
-| **Setup & Desain UI/UX** | - | Skema warna Material 3 (`Emerald` & `Amber`), tema, dan kerangka navigasi | Done |
-| **Auth & Role Authorization** | `REQ-AUTH` | UI Login & Register (Done); integrasi JWT Access & Refresh Token (On Progress) | In Progress |
+| **Dokumentasi & Domain Model** | `Appendix B` | SRS v1.1 (ERD, Use Case, Activity, Kamus Data) & 6 model Kotlin (`BalikLagiModels.kt`) | Done |
+| **Setup & Desain UI/UX** | - | Skema warna Material 3, tema, dan kerangka *Role-Based Dashboard* (Bottom Navigation) | Done |
+| **Auth & Role Authorization** | `REQ-AUTH` | UI Login, Register, & routing role (Done); integrasi JWT Access & Refresh Token (In Progress) | In Progress |
 | **Manajemen Toko UMKM** | `REQ-UMKM` | Create, Read, Update, Delete, Search (CRUDS #1) | Planned |
 | **Manajemen Katalog Reward** | `REQ-RWD` | Create, Read, Update, Delete, Search (CRUDS #2) | Planned |
 | **Manajemen Kartu Member** | `REQ-MBR` | Create, Read, Update, Delete, Search by No. HP/Nama (CRUDS #3) | Planned |
@@ -112,14 +124,14 @@ Seluruh fitur mengacu langsung pada dokumen **SRS BalikLagi v1.0** dan memenuhi 
 ## Cara Menjalankan Proyek
 
 ### Prasyarat
-* Android Studio (versi terbaru yang mendukung Gradle 9 & Kotlin DSL)
-* JDK 17 atau lebih baru
-* Android Emulator atau perangkat fisik Android minimal **API 26 (Android 8.0)**
+- Android Studio (versi terbaru yang mendukung Gradle 9 & Kotlin DSL)
+- JDK 17 atau lebih baru
+- Android Emulator atau perangkat fisik Android minimal **API 26 (Android 8.0)**
 
 ### Langkah Instalasi
 1. Clone repository ini:
    ```bash
-   git clone https://github.com/Bintang-AF/0051_BalikLagi.git
+   git clone [https://github.com/Bintang-AF/0051_BalikLagi.git](https://github.com/Bintang-AF/0051_BalikLagi.git)
    ```
 2. Buka folder proyek menggunakan **Android Studio**.
 3. Tunggu proses **Gradle Sync** hingga selesai tanpa error.
@@ -147,13 +159,14 @@ Seluruh fitur mengacu langsung pada dokumen **SRS BalikLagi v1.0** dan memenuhi 
 | :--- | :--- | :--- |
 | **Minggu 1** | 19–25 Nov 2026 | Inisialisasi proyek Android Studio, pembuatan repository `0051_BalikLagi`, penyusunan SRS v1.0, dan perancangan ERD 6 entitas. |
 | **Minggu 2** | 26 Nov 2026 | Implementasi sistem warna & tema Material 3 (`Color.kt`, `Type.kt`, `Theme.kt`), setup **Navigation Compose** (`Screen.kt`, `AppNavGraph.kt`), serta pembangunan layar `LoginScreen` dan `RegisterScreen` lengkap dengan validasi input dasar. |
+| **Minggu 3** | 04 Des 2026 | Finalisasi SRS v1.1 (`docs/BalikLagi_SRS_0051_v1.1.docx`) meliputi ERD, Use Case Diagram, Activity Diagram, dan Kamus Data; implementasi 6 domain model Kotlin (`model/BalikLagiModels.kt`); serta pembangunan kerangka Dashboard berbasis role (`AdminDashboardScreen` 5 tab & `CustomerDashboardScreen` 4 tab) menggunakan Navigation Compose. |
 
 ---
 
 ## Identitas Pengembang
 
-* **Nama:** Bintang Aulia Farhantifka
-* **NIM:** 20240140051
-* **Kelas:** A
-* **Mata Kuliah:** Pengembangan Aplikasi Mobile (PAM) 2026
-* **Dosen Pengampu:** Haris Setyawan, S.T., M.Eng.
+- **Nama:** Bintang Aulia Farhantifka
+- **NIM:** 20240140051
+- **Kelas:** A
+- **Mata Kuliah:** Pengembangan Aplikasi Mobile (PAM) 2026
+- **Dosen Pengampu:** Haris Setyawan, S.T., M.Eng.
