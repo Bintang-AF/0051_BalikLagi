@@ -1,8 +1,10 @@
 package com.example.baliklagi.ui.screens.admin
 
+import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
@@ -15,11 +17,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavType
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.example.baliklagi.ui.screens.store.StoreScreen
+import com.example.baliklagi.ui.screens.reward.RewardScreen
+import com.example.baliklagi.ui.screens.member.MemberCardScreen
+import com.example.baliklagi.ui.screens.transaction.TransactionScreen
+import com.example.baliklagi.ui.screens.redemption.RedemptionScreen
 
 private data class AdminTab(
     val route: String,
@@ -44,22 +53,33 @@ fun AdminDashboardScreen(
     val navBackStackEntry by tabNavController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
-    val currentTitle = when (currentRoute) {
-        "admin_stores" -> "Toko Saya"
-        "admin_members" -> "Daftar Member"
-        "admin_transactions" -> "Transaksi Poin"
-        "admin_redemptions" -> "Verifikasi Penukaran"
-        "admin_profile" -> "Profil & Arsip Lokal"
+    val currentTitle = when {
+        currentRoute?.startsWith("rewards/") == true -> "Katalog Reward"
+        currentRoute == "admin_stores" -> "Toko Saya"
+        currentRoute == "admin_members" -> "Daftar Member"
+        currentRoute == "admin_transactions" -> "Transaksi Poin"
+        currentRoute == "admin_redemptions" -> "Verifikasi Penukaran"
+        currentRoute == "admin_profile" -> "Profil & Arsip Lokal"
         else -> "Admin UMKM"
     }
+
+    val isRewardRoute = currentRoute?.startsWith("rewards/") == true
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(currentTitle, fontWeight = FontWeight.SemiBold) },
+                navigationIcon = {
+                    if (isRewardRoute) {
+                        IconButton(onClick = { tabNavController.popBackStack() }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
+                        }
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary
+                    titleContentColor = MaterialTheme.colorScheme.onPrimary,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimary
                 )
             )
         },
@@ -90,28 +110,37 @@ fun AdminDashboardScreen(
             modifier = Modifier.padding(innerPadding)
         ) {
             composable("admin_stores") {
-                AdminTabPlaceholder(
-                    title = "Kelola Toko UMKM & Reward",
-                    subtitle = "CRUDS profil toko, aturan poin, dan katalog reward akan ditampilkan di sini."
+                StoreScreen(
+                    isAdmin = true,
+                    onOpenRewards = { store ->
+                        val encodedName = Uri.encode(store.name)
+                        tabNavController.navigate("rewards/${store.id}/$encodedName")
+                    }
+                )
+            }
+            composable(
+                route = "rewards/{storeId}/{storeName}",
+                arguments = listOf(
+                    navArgument("storeId") { type = NavType.LongType },
+                    navArgument("storeName") { type = NavType.StringType }
+                )
+            ) { backStackEntry ->
+                val storeId = backStackEntry.arguments?.getLong("storeId") ?: 0L
+                val storeName = Uri.decode(backStackEntry.arguments?.getString("storeName") ?: "")
+                RewardScreen(
+                    storeId = storeId,
+                    storeName = storeName,
+                    isAdmin = true
                 )
             }
             composable("admin_members") {
-                AdminTabPlaceholder(
-                    title = "Manajemen Kartu Member",
-                    subtitle = "Cari member lewat Nomor HP atau daftarkan pelanggan baru."
-                )
+                MemberCardScreen(isAdmin = true)
             }
             composable("admin_transactions") {
-                AdminTabPlaceholder(
-                    title = "Catat Transaksi Poin",
-                    subtitle = "Input nominal belanja pelanggan untuk menghitung poin otomatis."
-                )
+                TransactionScreen(isAdmin = true)
             }
             composable("admin_redemptions") {
-                AdminTabPlaceholder(
-                    title = "Verifikasi Penukaran Reward",
-                    subtitle = "Cari kode tiket PENDING dan ubah status menjadi COMPLETED atau REJECTED."
-                )
+                RedemptionScreen(isAdmin = true)
             }
             composable("admin_profile") {
                 Column(
