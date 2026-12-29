@@ -11,7 +11,7 @@ import java.util.concurrent.TimeUnit
 object RetrofitClient {
 
     // GANTI dengan Production URL Vercel kamu (WAJIB diakhiri "/api/")
-    private const val BASE_URL = "https://GANTI-PRODUCTION-URL-VERCEL-KAMU.vercel.app/api/"
+    private const val BASE_URL = "https://0051-balik-lagi-pws.vercel.app/api/"
 
     @Volatile
     private var apiService: BalikLagiApiService? = null
