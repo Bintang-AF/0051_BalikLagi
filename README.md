@@ -138,7 +138,7 @@ Seluruh fitur mengacu langsung pada dokumen **SRS BalikLagi v1.1** (`docs/BalikL
    git clone [https://github.com/Bintang-AF/0051_BalikLagi.git](https://github.com/Bintang-AF/0051_BalikLagi.git)
    ```
 2. Buka folder proyek menggunakan **Android Studio** dan tunggu proses **Gradle Sync** selesai.
-3. Pastikan URL backend produksi tersedia pada konfigurasi proyek (`BASE_URL = https://<production-url-vercel-kamu>/api/`).
+3. Pastikan URL backend produksi tersedia pada konfigurasi proyek (`BASE_URL = https://0051-balik-lagi-pws.vercel.app/`).
 4. Pilih perangkat/emulator lalu klik **Run** (atau jalankan lewat terminal Windows):
    ```powershell
    .\gradlew.bat assembleDebug
