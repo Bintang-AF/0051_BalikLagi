@@ -16,6 +16,9 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 fun RegisterScreen(
+    isLoading: Boolean = false,
+    serverError: String? = null,
+    onClearError: () -> Unit = {},
     onNavigateToLogin: () -> Unit,
     onRegisterClick: (fullName: String, phone: String, email: String, password: String, role: String) -> Unit
 ) {
@@ -25,7 +28,9 @@ fun RegisterScreen(
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
     var selectedRole by remember { mutableStateOf("CUSTOMER") }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var localError by remember { mutableStateOf<String?>(null) }
+
+    val displayError = localError ?: serverError
 
     Scaffold { innerPadding ->
         Column(
@@ -51,20 +56,19 @@ fun RegisterScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            Text(
-                text = "Daftar sebagai:",
-                style = MaterialTheme.typography.labelLarge
-            )
+            Text(text = "Daftar sebagai:", style = MaterialTheme.typography.labelLarge)
             Spacer(modifier = Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 FilterChip(
                     selected = selectedRole == "CUSTOMER",
                     onClick = { selectedRole = "CUSTOMER" },
+                    enabled = !isLoading,
                     label = { Text("Pelanggan") }
                 )
                 FilterChip(
                     selected = selectedRole == "ADMIN_UMKM",
                     onClick = { selectedRole = "ADMIN_UMKM" },
+                    enabled = !isLoading,
                     label = { Text("Pemilik UMKM") }
                 )
             }
@@ -73,8 +77,9 @@ fun RegisterScreen(
 
             OutlinedTextField(
                 value = fullName,
-                onValueChange = { fullName = it; errorMessage = null },
+                onValueChange = { fullName = it; localError = null; onClearError() },
                 label = { Text("Nama Lengkap") },
+                enabled = !isLoading,
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -83,9 +88,10 @@ fun RegisterScreen(
 
             OutlinedTextField(
                 value = phone,
-                onValueChange = { phone = it; errorMessage = null },
+                onValueChange = { phone = it; localError = null; onClearError() },
                 label = { Text("Nomor HP (Aktif)") },
                 placeholder = { Text("08xxxxxxxxxx") },
+                enabled = !isLoading,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
@@ -95,8 +101,9 @@ fun RegisterScreen(
 
             OutlinedTextField(
                 value = email,
-                onValueChange = { email = it; errorMessage = null },
+                onValueChange = { email = it; localError = null; onClearError() },
                 label = { Text("Email") },
+                enabled = !isLoading,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
@@ -106,8 +113,9 @@ fun RegisterScreen(
 
             OutlinedTextField(
                 value = password,
-                onValueChange = { password = it; errorMessage = null },
+                onValueChange = { password = it; localError = null; onClearError() },
                 label = { Text("Password") },
+                enabled = !isLoading,
                 singleLine = true,
                 visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -119,10 +127,10 @@ fun RegisterScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            if (errorMessage != null) {
+            if (displayError != null) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = errorMessage!!,
+                    text = displayError,
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -133,24 +141,36 @@ fun RegisterScreen(
             Button(
                 onClick = {
                     when {
-                        fullName.isBlank() -> errorMessage = "Nama lengkap wajib diisi"
-                        phone.length < 10 -> errorMessage = "Nomor HP minimal 10 digit"
-                        !email.contains("@") -> errorMessage = "Format email tidak valid"
-                        password.length < 6 -> errorMessage = "Password minimal 6 karakter"
-                        else -> onRegisterClick(
-                            fullName.trim(),
-                            phone.trim(),
-                            email.trim(),
-                            password,
-                            selectedRole
-                        )
+                        fullName.isBlank() -> localError = "Nama lengkap wajib diisi"
+                        phone.length < 9 -> localError = "Nomor HP minimal 9 digit"
+                        !email.contains("@") -> localError = "Format email tidak valid"
+                        password.length < 6 -> localError = "Password minimal 6 karakter"
+                        else -> {
+                            localError = null
+                            onRegisterClick(
+                                fullName.trim(),
+                                phone.trim(),
+                                email.trim(),
+                                password,
+                                selectedRole
+                            )
+                        }
                     }
                 },
+                enabled = !isLoading,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp)
             ) {
-                Text("Daftar")
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(22.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text("Daftar")
+                }
             }
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -161,7 +181,7 @@ fun RegisterScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("Sudah punya akun?", style = MaterialTheme.typography.bodyMedium)
-                TextButton(onClick = onNavigateToLogin) {
+                TextButton(onClick = onNavigateToLogin, enabled = !isLoading) {
                     Text("Masuk", fontWeight = FontWeight.SemiBold)
                 }
             }
