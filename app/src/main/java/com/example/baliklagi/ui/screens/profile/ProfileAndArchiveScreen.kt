@@ -1,9 +1,13 @@
 package com.example.baliklagi.ui.screens.profile
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
@@ -11,6 +15,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -18,6 +23,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.baliklagi.data.local.LocalArchiveItem
 import com.example.baliklagi.data.local.TokenManager
+import com.example.baliklagi.ui.components.EmptyStateCard
+import com.example.baliklagi.ui.components.VipForestHeaderBrush
+import com.example.baliklagi.ui.theme.*
 import com.example.baliklagi.viewmodel.ArchiveViewModel
 import com.example.baliklagi.viewmodel.ArchiveViewModelFactory
 import java.text.SimpleDateFormat
@@ -48,6 +56,7 @@ fun ProfileAndArchiveScreen(
     }
 
     Scaffold(
+        containerColor = SurfaceBg,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { innerPadding ->
@@ -57,50 +66,83 @@ fun ProfileAndArchiveScreen(
                 .padding(innerPadding)
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
-            // Profil Card
+            // Profil Card VIP Forest
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                shape = RoundedCornerShape(20.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = tokenManager.getFullName(),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = tokenManager.getEmail(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                    Text(
-                        text = tokenManager.getPhoneNumber(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Surface(
-                        color = MaterialTheme.colorScheme.secondary,
-                        shape = MaterialTheme.shapes.small
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(VipForestHeaderBrush)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = CardWhite,
+                            modifier = Modifier.size(64.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = tokenManager.getFullName().take(1).uppercase(),
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = EmeraldPrimary
+                                )
+                            }
+                        }
+                        
+                        Spacer(modifier = Modifier.height(16.dp))
+                        
                         Text(
-                            text = if (tokenManager.getRole() == "ADMIN_UMKM") "Pemilik UMKM" else "Pelanggan",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSecondary,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            text = tokenManager.getFullName(),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = CardWhite
                         )
-                    }
+                        
+                        Spacer(modifier = Modifier.height(8.dp))
+                        
+                        Surface(
+                            color = AmberBright.copy(alpha = 0.2f),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(
+                                text = if (tokenManager.getRole() == "ADMIN_UMKM") "ADMIN UMKM" else "CUSTOMER",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = AmberBright,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                        
+                        Spacer(modifier = Modifier.height(16.dp))
+                        
+                        Text(
+                            text = tokenManager.getEmail(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = EmeraldSoft
+                        )
+                        Text(
+                            text = tokenManager.getPhoneNumber(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = EmeraldSoft
+                        )
 
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Button(
-                        onClick = { showLogoutDialog = true },
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Keluar (Logout)")
+                        Spacer(modifier = Modifier.height(24.dp))
+                        
+                        OutlinedButton(
+                            onClick = { showLogoutDialog = true },
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = ErrorSoft),
+                            border = BorderStroke(1.dp, ErrorSoft),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Keluar (Logout)", fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
@@ -111,23 +153,22 @@ fun ProfileAndArchiveScreen(
                 text = "Arsip File Lokal (Akses Offline)",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
+                color = EmeraldPrimary
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             if (state.isLoading && state.files.isEmpty()) {
                 Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+                    CircularProgressIndicator(color = EmeraldPrimary)
                 }
             } else if (state.files.isEmpty()) {
-                Text(
-                    text = "Belum ada file tersimpan di penyimpanan internal perangkat.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                EmptyStateCard(
+                    title = "Arsip Kosong",
+                    subtitle = "Belum ada file tersimpan di penyimpanan internal perangkat."
                 )
             } else {
                 LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(bottom = 16.dp)
                 ) {
                     items(state.files, key = { it.fileName }) { file ->
@@ -148,22 +189,23 @@ fun ProfileAndArchiveScreen(
     if (showLogoutDialog) {
         AlertDialog(
             onDismissRequest = { showLogoutDialog = false },
-            title = { Text("Konfirmasi Logout") },
-            text = { Text("Yakin ingin keluar dari akun ini?") },
+            containerColor = CardWhite,
+            title = { Text("Konfirmasi Logout", color = TextPrimary) },
+            text = { Text("Yakin ingin keluar dari akun ini?", color = TextSecondary) },
             confirmButton = {
                 Button(
                     onClick = {
                         showLogoutDialog = false
                         onLogout()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                    colors = ButtonDefaults.buttonColors(containerColor = ErrorRed, contentColor = CardWhite)
                 ) {
                     Text("Keluar")
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showLogoutDialog = false }) {
-                    Text("Batal")
+                    Text("Batal", color = TextSecondary)
                 }
             }
         )
@@ -172,22 +214,23 @@ fun ProfileAndArchiveScreen(
     deletingFile?.let { fileName ->
         AlertDialog(
             onDismissRequest = { deletingFile = null },
-            title = { Text("Hapus File?") },
-            text = { Text("Yakin ingin menghapus arsip \"$fileName\" secara permanen dari perangkat?") },
+            containerColor = CardWhite,
+            title = { Text("Hapus File?", color = TextPrimary) },
+            text = { Text("Yakin ingin menghapus arsip \"$fileName\" secara permanen dari perangkat?", color = TextSecondary) },
             confirmButton = {
                 Button(
                     onClick = {
                         viewModel.deleteFile(fileName)
                         deletingFile = null
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                    colors = ButtonDefaults.buttonColors(containerColor = ErrorRed, contentColor = CardWhite)
                 ) {
                     Text("Hapus")
                 }
             },
             dismissButton = {
                 TextButton(onClick = { deletingFile = null }) {
-                    Text("Batal")
+                    Text("Batal", color = TextSecondary)
                 }
             }
         )
@@ -200,13 +243,15 @@ fun ProfileAndArchiveScreen(
                     viewingFile = null
                     viewModel.closeFile()
                 },
-                title = { Text(fileName, fontWeight = FontWeight.SemiBold) },
+                containerColor = SurfaceBg,
+                title = { Text(fileName, fontWeight = FontWeight.SemiBold, color = TextPrimary) },
                 text = {
                     Column(modifier = Modifier.fillMaxWidth()) {
-                        HorizontalDivider(modifier = Modifier.padding(bottom = 8.dp))
+                        HorizontalDivider(modifier = Modifier.padding(bottom = 8.dp), color = BorderSoft)
                         Text(
                             text = state.fileContent!!,
                             style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                            color = TextPrimary,
                             modifier = Modifier.weight(1f, fill = false)
                         )
                     }
@@ -218,7 +263,7 @@ fun ProfileAndArchiveScreen(
                             viewModel.closeFile()
                         }
                     ) {
-                        Text("Tutup")
+                        Text("Tutup", color = EmeraldPrimary)
                     }
                 }
             )
@@ -237,36 +282,48 @@ private fun FileItemCard(
     val sizeKb = file.sizeBytes / 1024
 
     Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = CardWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+            .clickable(onClick = onClick)
     ) {
         Row(
-            modifier = Modifier.padding(12.dp).fillMaxWidth(),
+            modifier = Modifier.padding(16.dp).fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = Icons.Default.Description,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(32.dp)
-            )
-            Spacer(modifier = Modifier.width(12.dp))
+            Surface(
+                color = EmeraldSoft,
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.size(44.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.Description,
+                        contentDescription = null,
+                        tint = EmeraldPrimary,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = file.fileName,
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary
                 )
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "$dateString • $sizeKb KB",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = TextSecondary
                 )
             }
             IconButton(onClick = onDelete) {
-                Icon(Icons.Default.Delete, contentDescription = "Hapus", tint = MaterialTheme.colorScheme.error)
+                Icon(Icons.Default.Delete, contentDescription = "Hapus", tint = ErrorRed)
             }
         }
     }

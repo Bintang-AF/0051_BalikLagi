@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -11,8 +12,10 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -20,10 +23,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.baliklagi.data.remote.RewardDto
 import com.example.baliklagi.data.remote.RetrofitClient
+import com.example.baliklagi.ui.components.EmptyStateCard
+import com.example.baliklagi.ui.components.ErrorStateCard
+import com.example.baliklagi.ui.components.PointsBadgePill
+import com.example.baliklagi.ui.components.StatusBadgePill
+import com.example.baliklagi.ui.theme.*
 import com.example.baliklagi.viewmodel.RewardViewModel
 import com.example.baliklagi.viewmodel.RewardViewModelFactory
 
@@ -57,6 +66,7 @@ fun RewardScreen(
     }
 
     Scaffold(
+        containerColor = SurfaceBg,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
@@ -66,8 +76,8 @@ fun RewardScreen(
                         editingReward = null
                         showFormDialog = true
                     },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
+                    containerColor = EmeraldPrimary,
+                    contentColor = CardWhite
                 ) {
                     Icon(Icons.Default.Add, contentDescription = "Tambah Reward")
                 }
@@ -80,14 +90,34 @@ fun RewardScreen(
                 .padding(innerPadding)
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
-            Text(
-                text = "Toko: $storeName",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary
-            )
+            // Store Info Banner
+            Card(
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(containerColor = EmeraldSoft),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.Info, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(20.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Katalog reward untuk UMKM:",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ForestDark
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = storeName,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = EmeraldPrimary
+                    )
+                }
+            }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -97,69 +127,66 @@ fun RewardScreen(
                 OutlinedTextField(
                     value = state.searchQuery,
                     onValueChange = { viewModel.onSearchQueryChange(it) },
-                    placeholder = { Text("Cari nama hadiah atau voucher...") },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    placeholder = { Text("Cari nama hadiah atau voucher...", color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = EmeraldPrimary) },
                     trailingIcon = {
                         if (state.searchQuery.isNotEmpty()) {
                             IconButton(onClick = { viewModel.onSearchQueryChange("") }) {
-                                Icon(Icons.Default.Clear, contentDescription = "Hapus pencarian")
+                                Icon(Icons.Default.Clear, contentDescription = "Hapus pencarian", tint = TextSecondary)
                             }
                         }
                     },
                     singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = CardWhite,
+                        unfocusedContainerColor = CardWhite,
+                        focusedBorderColor = EmeraldPrimary,
+                        unfocusedBorderColor = BorderSoft
+                    ),
                     modifier = Modifier.weight(1f)
                 )
-                IconButton(onClick = { viewModel.loadRewards() }) {
-                    Icon(Icons.Default.Refresh, contentDescription = "Muat ulang")
+                IconButton(onClick = { viewModel.loadRewards() }, modifier = Modifier.padding(start = 4.dp)) {
+                    Icon(Icons.Default.Refresh, contentDescription = "Muat ulang", tint = EmeraldPrimary)
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             when {
                 state.isLoading -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
+                        CircularProgressIndicator(color = EmeraldPrimary)
                     }
                 }
 
                 state.errorMessage != null -> {
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = state.errorMessage!!,
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodyMedium
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        ErrorStateCard(
+                            message = state.errorMessage!!,
+                            onRetry = { viewModel.loadRewards() }
                         )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Button(onClick = { viewModel.loadRewards() }) {
-                            Text("Coba Lagi")
-                        }
                     }
                 }
 
                 state.rewards.isEmpty() -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(
-                            text = if (state.searchQuery.isNotBlank()) {
+                        EmptyStateCard(
+                            title = if (state.searchQuery.isNotBlank()) "Tidak Ditemukan" else "Katalog Kosong",
+                            subtitle = if (state.searchQuery.isNotBlank()) {
                                 "Reward \"${state.searchQuery}\" tidak ditemukan."
                             } else if (isAdmin) {
                                 "Belum ada katalog reward. Tekan tombol + untuk menambahkan hadiah."
                             } else {
                                 "Toko ini belum menyediakan reward aktif."
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            }
                         )
                     }
                 }
 
                 else -> {
                     LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
                         contentPadding = PaddingValues(bottom = if (isAdmin) 80.dp else 16.dp)
                     ) {
                         items(state.rewards, key = { it.id }) { reward ->
@@ -203,22 +230,23 @@ fun RewardScreen(
     deletingReward?.let { reward ->
         AlertDialog(
             onDismissRequest = { deletingReward = null },
-            title = { Text("Hapus Reward?") },
-            text = { Text("Yakin ingin menghapus hadiah \"${reward.title}\" dari katalog toko ini?") },
+            containerColor = CardWhite,
+            title = { Text("Hapus Reward?", color = TextPrimary) },
+            text = { Text("Yakin ingin menghapus hadiah \"${reward.title}\" dari katalog toko ini?", color = TextSecondary) },
             confirmButton = {
                 Button(
                     onClick = {
                         viewModel.deleteReward(reward.id)
                         deletingReward = null
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                    colors = ButtonDefaults.buttonColors(containerColor = ErrorRed, contentColor = CardWhite)
                 ) {
                     Text("Hapus")
                 }
             },
             dismissButton = {
                 TextButton(onClick = { deletingReward = null }) {
-                    Text("Batal")
+                    Text("Batal", color = TextSecondary)
                 }
             }
         )
@@ -227,8 +255,9 @@ fun RewardScreen(
     redeemingReward?.let { reward ->
         AlertDialog(
             onDismissRequest = { if (!state.isSubmitting) redeemingReward = null },
-            title = { Text("Tukar Reward?") },
-            text = { Text("Anda akan menukarkan ${reward.pointsRequired} poin untuk mendapatkan \"${reward.title}\".") },
+            containerColor = CardWhite,
+            title = { Text("Tukar Reward?", color = TextPrimary) },
+            text = { Text("Anda akan menukarkan ${reward.pointsRequired} poin untuk mendapatkan \"${reward.title}\".", color = TextSecondary) },
             confirmButton = {
                 Button(
                     enabled = !state.isSubmitting,
@@ -236,14 +265,15 @@ fun RewardScreen(
                         viewModel.redeemReward(reward.id, RetrofitClient.getApiService(context)) {
                             redeemingReward = null
                         }
-                    }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = CardWhite)
                 ) {
                     Text(if (state.isSubmitting) "Memproses..." else "Tukar Sekarang")
                 }
             },
             dismissButton = {
                 TextButton(onClick = { redeemingReward = null }, enabled = !state.isSubmitting) {
-                    Text("Batal")
+                    Text("Batal", color = TextSecondary)
                 }
             }
         )
@@ -259,70 +289,81 @@ fun RewardCardItem(
     onRedeem: () -> Unit
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = CardWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(20.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.Top
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = reward.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    if (!reward.description.isNullOrBlank()) {
-                        Spacer(modifier = Modifier.height(4.dp))
+                Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.Top) {
+                    Surface(
+                        color = AmberSoft,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.Star,
+                                contentDescription = null,
+                                tint = AmberBright,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
                         Text(
-                            text = reward.description,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = reward.title,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary
                         )
+                        if (!reward.description.isNullOrBlank()) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = reward.description,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextSecondary
+                            )
+                        }
                     }
                 }
 
                 if (isAdmin) {
                     Row {
-                        IconButton(onClick = onEdit) {
+                        IconButton(onClick = onEdit, modifier = Modifier.size(36.dp)) {
                             Icon(
                                 Icons.Default.Edit,
                                 contentDescription = "Edit Reward",
-                                tint = MaterialTheme.colorScheme.primary
+                                tint = EmeraldPrimary,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
-                        IconButton(onClick = onDelete) {
+                        IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
                             Icon(
                                 Icons.Default.Delete,
                                 contentDescription = "Hapus Reward",
-                                tint = MaterialTheme.colorScheme.error
+                                tint = ErrorRed,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = MaterialTheme.shapes.small
-                ) {
-                    Text(
-                        text = "${reward.pointsRequired} Poin",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
+                PointsBadgePill(text = "${reward.pointsRequired} Poin")
 
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -331,48 +372,29 @@ fun RewardCardItem(
                     Text(
                         text = if (reward.stock > 0) "Stok: ${reward.stock}" else "Stok Habis",
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (reward.stock > 0) {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        } else {
-                            MaterialTheme.colorScheme.error
-                        }
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (reward.stock > 0) TextSecondary else ErrorRed
                     )
                     if (isAdmin) {
-                        Surface(
-                            color = if (reward.isActive) {
-                                MaterialTheme.colorScheme.secondaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.errorContainer
-                            },
-                            shape = MaterialTheme.shapes.small
-                        ) {
-                            Text(
-                                text = if (reward.isActive) "Aktif" else "Nonaktif",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (reward.isActive) {
-                                    MaterialTheme.colorScheme.onSecondaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onErrorContainer
-                                },
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                            )
-                        }
+                        StatusBadgePill(status = if (reward.isActive) "ACTIVE" else "INACTIVE")
                     }
                 }
             }
             
             if (!isAdmin) {
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(16.dp))
                 Button(
                     onClick = onRedeem,
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = reward.stock > 0
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    enabled = reward.stock > 0,
+                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = CardWhite)
                 ) {
-                    Text(if (reward.stock > 0) "Tukar Poin" else "Stok Habis")
+                    Text(if (reward.stock > 0) "Tukar Poin" else "Stok Habis", fontWeight = FontWeight.Bold)
                 }
             }
         }
-}
+    }
 }
 
 @Composable
@@ -391,10 +413,12 @@ fun RewardFormDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = CardWhite,
         title = {
             Text(
                 text = if (initialReward == null) "Tambah Reward" else "Ubah Reward",
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                color = TextPrimary
             )
         },
         text = {
@@ -443,17 +467,18 @@ fun RewardFormDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Tampilkan Aktif di Katalog", style = MaterialTheme.typography.bodyMedium)
+                    Text("Tampilkan Aktif di Katalog", style = MaterialTheme.typography.bodyMedium, color = TextPrimary)
                     Switch(
                         checked = isActive,
                         onCheckedChange = { isActive = it },
-                        enabled = !isSubmitting
+                        enabled = !isSubmitting,
+                        colors = SwitchDefaults.colors(checkedThumbColor = EmeraldPrimary, checkedTrackColor = EmeraldSoft)
                     )
                 }
                 if (errorText != null) {
                     Text(
                         text = errorText!!,
-                        color = MaterialTheme.colorScheme.error,
+                        color = ErrorRed,
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
@@ -471,14 +496,15 @@ fun RewardFormDialog(
                         stock < 0 -> errorText = "Stok tidak boleh negatif"
                         else -> onSubmit(title, description, points, stock, isActive)
                     }
-                }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = CardWhite)
             ) {
                 Text(if (isSubmitting) "Menyimpan..." else "Simpan")
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, enabled = !isSubmitting) {
-                Text("Batal")
+                Text("Batal", color = TextSecondary)
             }
         }
     )

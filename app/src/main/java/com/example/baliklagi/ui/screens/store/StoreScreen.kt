@@ -1,10 +1,13 @@
 package com.example.baliklagi.ui.screens.store
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -12,9 +15,12 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Stars
+import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,10 +28,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.baliklagi.data.remote.RetrofitClient
 import com.example.baliklagi.data.remote.StoreDto
+import com.example.baliklagi.ui.components.PointsBadgePill
+import com.example.baliklagi.ui.components.EmptyStateCard
+import com.example.baliklagi.ui.components.ErrorStateCard
+import com.example.baliklagi.ui.components.VipGradientButton
+import com.example.baliklagi.ui.components.VipStatTile
+import com.example.baliklagi.ui.theme.*
 import com.example.baliklagi.viewmodel.StoreViewModel
 import com.example.baliklagi.viewmodel.StoreViewModelFactory
 import java.text.NumberFormat
@@ -49,6 +62,7 @@ fun StoreScreen(
     var editingStore by remember { mutableStateOf<StoreDto?>(null) }
     var deletingStore by remember { mutableStateOf<StoreDto?>(null) }
     var selectedDetailStore by remember { mutableStateOf<StoreDto?>(null) }
+    var selectedCategory by remember { mutableStateOf("Semua") }
 
     LaunchedEffect(state.feedbackMessage) {
         state.feedbackMessage?.let { msg ->
@@ -57,7 +71,16 @@ fun StoreScreen(
         }
     }
 
+    val categories = remember(state.stores) {
+        listOf("Semua") + state.stores.map { it.category }.distinct().sorted()
+    }
+    
+    val filteredStores = remember(state.stores, selectedCategory) {
+        if (selectedCategory == "Semua") state.stores else state.stores.filter { it.category == selectedCategory }
+    }
+
     Scaffold(
+        containerColor = SurfaceBg,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
@@ -67,8 +90,8 @@ fun StoreScreen(
                         editingStore = null
                         showFormDialog = true
                     },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
+                    containerColor = EmeraldPrimary,
+                    contentColor = CardWhite
                 ) {
                     Icon(Icons.Default.Add, contentDescription = "Tambah Toko")
                 }
@@ -83,84 +106,127 @@ fun StoreScreen(
         ) {
             // Search Bar + tombol refresh
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().height(52.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedTextField(
                     value = state.searchQuery,
                     onValueChange = { viewModel.onSearchQueryChange(it) },
-                    placeholder = { Text("Cari nama atau kategori UMKM...") },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    placeholder = { Text("Cari toko atau kategori...", color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = EmeraldPrimary) },
                     trailingIcon = {
                         if (state.searchQuery.isNotEmpty()) {
                             IconButton(onClick = { viewModel.onSearchQueryChange("") }) {
-                                Icon(Icons.Default.Clear, contentDescription = "Hapus pencarian")
+                                Icon(Icons.Default.Clear, contentDescription = "Hapus pencarian", tint = TextSecondary)
                             }
                         }
                     },
                     singleLine = true,
-                    modifier = Modifier.weight(1f)
+                    shape = RoundedCornerShape(16.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = CardWhite,
+                        unfocusedContainerColor = CardWhite,
+                        focusedBorderColor = EmeraldPrimary,
+                        unfocusedBorderColor = BorderSoft
+                    ),
+                    modifier = Modifier.weight(1f).fillMaxHeight()
                 )
-                IconButton(onClick = { viewModel.loadStores() }) {
-                    Icon(Icons.Default.Refresh, contentDescription = "Muat ulang")
+                IconButton(
+                    onClick = { viewModel.loadStores() },
+                    modifier = Modifier.size(52.dp).background(EmeraldSoft, RoundedCornerShape(16.dp))
+                ) {
+                    Icon(Icons.Default.Refresh, contentDescription = "Muat ulang", tint = EmeraldPrimary)
                 }
             }
 
+            Spacer(modifier = Modifier.height(16.dp))
+            
+            VipStatTile(
+                label = if (isAdmin) "Kelola toko & rasio poin UMKM" else "Kumpulkan poin di UMKM favoritmu",
+                value = "Total Toko: ${state.stores.size}",
+                icon = Icons.Default.Storefront
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+            
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                items(categories) { cat ->
+                    FilterChip(
+                        selected = selectedCategory == cat,
+                        onClick = { selectedCategory = cat },
+                        label = { Text(cat, fontWeight = if (selectedCategory == cat) FontWeight.Bold else FontWeight.Normal) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = EmeraldSoft,
+                            selectedLabelColor = EmeraldPrimary
+                        )
+                    )
+                }
+            }
+            
+            Spacer(modifier = Modifier.height(16.dp))
+            
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Daftar Toko UMKM",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary
+                )
+                Text(
+                    text = "${filteredStores.size} Toko",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = TextSecondary
+                )
+            }
+            
             Spacer(modifier = Modifier.height(12.dp))
 
             // 4 Kondisi Layar: Loading, Error, Empty, Success
             when {
                 state.isLoading -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
+                        CircularProgressIndicator(color = EmeraldPrimary)
                     }
                 }
 
                 state.errorMessage != null -> {
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = state.errorMessage!!,
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodyMedium
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        ErrorStateCard(
+                            message = state.errorMessage!!,
+                            onRetry = { viewModel.loadStores() }
                         )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Button(onClick = { viewModel.loadStores() }) {
-                            Text("Coba Lagi")
-                        }
                     }
                 }
 
-                state.stores.isEmpty() -> {
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = if (state.searchQuery.isNotBlank()) {
-                                "Toko \"${state.searchQuery}\" tidak ditemukan."
+                filteredStores.isEmpty() -> {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        EmptyStateCard(
+                            title = if (state.searchQuery.isNotBlank() || selectedCategory != "Semua") "Tidak Ditemukan" else "Belum Ada UMKM",
+                            subtitle = if (state.searchQuery.isNotBlank() || selectedCategory != "Semua") {
+                                "Toko yang dicari tidak ditemukan."
                             } else if (isAdmin) {
-                                "Belum ada toko UMKM. Tekan tombol + untuk mendaftarkan tokomu."
+                                "Tekan tombol + di pojok kanan bawah untuk mendaftarkan tokomu."
                             } else {
-                                "Belum ada toko UMKM yang terdaftar."
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                "Saat ini belum ada toko UMKM yang terdaftar di sistem."
+                            }
                         )
                     }
                 }
 
                 else -> {
                     LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
                         contentPadding = PaddingValues(bottom = if (isAdmin) 80.dp else 16.dp)
                     ) {
-                        items(state.stores, key = { it.id }) { store ->
+                        items(filteredStores, key = { it.id }) { store ->
                             StoreCardItem(
                                 store = store,
                                 isAdmin = isAdmin,
@@ -200,13 +266,13 @@ fun StoreScreen(
         )
     }
 
-    // Dialog Konfirmasi Hapus (Wajib sesuai Bab 5.2 Safety Requirements)
+    // Dialog Konfirmasi Hapus
     deletingStore?.let { store ->
         AlertDialog(
             onDismissRequest = { deletingStore = null },
-            title = { Text("Hapus Toko?") },
+            title = { Text("Hapus Toko?", color = TextPrimary) },
             text = {
-                Text("Yakin ingin menghapus \"${store.name}\"? Seluruh reward dan data kartu member terkait toko ini juga akan terhapus.")
+                Text("Yakin ingin menghapus \"${store.name}\"? Seluruh reward dan data kartu member terkait toko ini juga akan terhapus.", color = TextSecondary)
             },
             confirmButton = {
                 Button(
@@ -214,14 +280,14 @@ fun StoreScreen(
                         viewModel.deleteStore(store.id)
                         deletingStore = null
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                    colors = ButtonDefaults.buttonColors(containerColor = ErrorRed, contentColor = CardWhite)
                 ) {
                     Text("Hapus")
                 }
             },
             dismissButton = {
                 TextButton(onClick = { deletingStore = null }) {
-                    Text("Batal")
+                    Text("Batal", color = TextSecondary)
                 }
             }
         )
@@ -231,27 +297,28 @@ fun StoreScreen(
     selectedDetailStore?.let { store ->
         AlertDialog(
             onDismissRequest = { selectedDetailStore = null },
-            title = { Text(store.name, fontWeight = FontWeight.Bold) },
+            containerColor = CardWhite,
+            title = { Text(store.name, fontWeight = FontWeight.Bold, color = TextPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Kategori: ${store.category}", style = MaterialTheme.typography.bodyMedium)
-                    Text("Alamat: ${store.address}", style = MaterialTheme.typography.bodyMedium)
+                    Text("Kategori: ${store.category}", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+                    Text("Alamat: ${store.address}", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
                     if (!store.description.isNullOrBlank()) {
-                        Text("Deskripsi: ${store.description}", style = MaterialTheme.typography.bodyMedium)
+                        Text("Deskripsi: ${store.description}", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
                     }
-                    HorizontalDivider()
+                    HorizontalDivider(color = BorderSoft)
                     Text(
                         text = "Aturan Poin: Belanja ${formatRupiah(store.minSpendAmount)} = +${store.pointsPerSpend} Poin",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = EmeraldPrimary
                     )
                     store.owner?.let { owner ->
                         Text(
                             text = "Pemilik: ${owner.fullName}" +
                                     (owner.phoneNumber?.let { " ($it)" } ?: ""),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = TextSecondary
                         )
                     }
                 }
@@ -263,20 +330,21 @@ fun StoreScreen(
                         onClick = { 
                             viewModel.joinMember(store.id, RetrofitClient.getApiService(context))
                             selectedDetailStore = null
-                        }
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = CardWhite)
                     ) {
                         Text("Gabung Member")
                     }
                 } else {
                     TextButton(onClick = { selectedDetailStore = null }) {
-                        Text("Tutup")
+                        Text("Tutup", color = EmeraldPrimary)
                     }
                 }
             },
             dismissButton = {
                 if (!isAdmin) {
                     TextButton(onClick = { selectedDetailStore = null }) {
-                        Text("Batal")
+                        Text("Batal", color = TextSecondary)
                     }
                 }
             }
@@ -294,90 +362,114 @@ private fun StoreCardItem(
     onOpenRewards: () -> Unit
 ) {
     Card(
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = CardWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            .clickable(onClick = onClick)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(20.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.Top
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = store.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
+                // Store Icon + Details
+                Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.Top) {
                     Surface(
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                        shape = MaterialTheme.shapes.small
+                        color = EmeraldSoft,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.size(48.dp)
                     ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.Storefront,
+                                contentDescription = null,
+                                tint = EmeraldPrimary,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
                         Text(
-                            text = store.category,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                            text = store.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary
                         )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Surface(
+                            color = EmeraldSoft,
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(
+                                text = store.category,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = ForestDark,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                            )
+                        }
                     }
                 }
 
                 if (isAdmin) {
                     Row {
-                        IconButton(onClick = onEdit) {
+                        IconButton(onClick = onEdit, modifier = Modifier.size(36.dp)) {
                             Icon(
                                 Icons.Default.Edit,
                                 contentDescription = "Edit Toko",
-                                tint = MaterialTheme.colorScheme.primary
+                                tint = EmeraldPrimary,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
-                        IconButton(onClick = onDelete) {
+                        IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
                             Icon(
                                 Icons.Default.Delete,
                                 contentDescription = "Hapus Toko",
-                                tint = MaterialTheme.colorScheme.error
+                                tint = ErrorRed,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     Icons.Default.LocationOn,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = TextSecondary
                 )
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = store.address,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = TextSecondary
                 )
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = "Setiap ${formatRupiah(store.minSpendAmount)} dapat ${store.pointsPerSpend} poin",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary
-            )
-            
             Spacer(modifier = Modifier.height(12.dp))
+
+            PointsBadgePill(text = "+${store.pointsPerSpend} Poin / ${formatRupiah(store.minSpendAmount)}")
+            
+            Spacer(modifier = Modifier.height(16.dp))
             
             Button(
                 onClick = onOpenRewards,
-                modifier = Modifier.fillMaxWidth()
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = CardWhite),
+                modifier = Modifier.fillMaxWidth().height(48.dp)
             ) {
-                Text(if (isAdmin) "Kelola Katalog Reward" else "Lihat Katalog Reward")
+                Text(
+                    text = if (isAdmin) "Kelola Katalog Reward" else "Lihat Katalog Reward",
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
     }
@@ -400,10 +492,12 @@ private fun StoreFormDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = CardWhite,
         title = {
             Text(
                 text = if (initialStore == null) "Tambah Toko UMKM" else "Ubah Toko UMKM",
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                color = TextPrimary
             )
         },
         text = {
@@ -464,7 +558,7 @@ private fun StoreFormDialog(
                 if (errorText != null) {
                     Text(
                         text = errorText!!,
-                        color = MaterialTheme.colorScheme.error,
+                        color = ErrorRed,
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
@@ -484,14 +578,15 @@ private fun StoreFormDialog(
                         points <= 0 -> errorText = "Poin per kelipatan harus lebih dari 0"
                         else -> onSubmit(name, category, address, description, minSpend, points)
                     }
-                }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = CardWhite)
             ) {
                 Text(if (isSubmitting) "Menyimpan..." else "Simpan")
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, enabled = !isSubmitting) {
-                Text("Batal")
+                Text("Batal", color = TextSecondary)
             }
         }
     )
